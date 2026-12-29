@@ -8,6 +8,7 @@ on:
       android_build: {description: 'Android build id (empty: skip)', required: false, default: '', type: string}
       locales: {description: 'JSON list of languages', required: false, default: '["en"]', type: string}
       macs: {description: 'JSON list of Mac runners', required: false, default: '["macos-15"]', type: string}
+      flow: {description: 'Main flow', required: false, default: 'main', type: string}
 permissions: {}
 jobs:
   ios:
@@ -28,6 +29,7 @@ jobs:
       CHECK_PASSWORD: ${{ secrets.CHECK_PASSWORD }}
       LOCALE: ${{ matrix.locale }}
       BUILD_ID: ${{ inputs.ios_build }}
+      MAIN_FLOW: ${{ inputs.flow }}
       OUT_DIR: ${{ github.workspace }}/maestro-out
       MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
     steps:
@@ -106,7 +108,7 @@ jobs:
             xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string "$LOCALE"
           fi
           xcrun simctl install "$UDID" "$APP_PATH"
-          bash src/check/run.sh main "$UDID"; a=$?
+          bash src/check/run.sh "$MAIN_FLOW" "$UDID"; a=$?
           bash src/check/run.sh stats "$UDID" -e SHOT=6-stats-normal; b=$?
           xcrun simctl ui "$UDID" content_size extra-extra-extra-large
           bash src/check/run.sh stats "$UDID" -e SHOT=7-stats-large; c=$?
@@ -138,6 +140,7 @@ jobs:
       CHECK_PASSWORD: ${{ secrets.CHECK_PASSWORD }}
       LOCALE: ${{ matrix.locale }}
       BUILD_ID: ${{ inputs.android_build }}
+      MAIN_FLOW: ${{ inputs.flow }}
       OUT_DIR: ${{ github.workspace }}/maestro-out
       MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
     steps:
@@ -212,7 +215,7 @@ jobs:
           adb logcat -G 16M
           adb install -r "$APK_PATH" >/dev/null
           adb shell pm grant "$APP_ID" android.permission.POST_NOTIFICATIONS
-          bash src/check/run.sh main emulator-5554; a=$?
+          bash src/check/run.sh "$MAIN_FLOW" emulator-5554; a=$?
           bash src/check/run.sh stats emulator-5554 -e SHOT=6-stats-normal; b=$?
           adb shell settings put system font_scale 1.5
           bash src/check/run.sh stats emulator-5554 -e SHOT=7-stats-large; c=$?
