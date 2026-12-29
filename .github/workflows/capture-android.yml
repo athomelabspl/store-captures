@@ -115,7 +115,8 @@ jobs:
       - name: Pick the system locale
         run: |
           case "$LOCALE" in
-            es) tag=es-ES ;; fr) tag=fr-FR ;; de) tag=de-DE ;; pt) tag=pt-BR ;; pl) tag=pl-PL ;; *) tag=en-US ;;
+            es) tag=es-ES ;; fr) tag=fr-FR ;; de) tag=de-DE ;; pt) tag=pt-BR ;; pl) tag=pl-PL ;;
+            ro) tag=ro-RO ;; nl) tag=nl-NL ;; it) tag=it-IT ;; ko) tag=ko-KR ;; *) tag=en-US ;;
           esac
           echo "LOCALE_TAG=$tag" >> "$GITHUB_ENV"
 
