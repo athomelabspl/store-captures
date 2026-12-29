@@ -152,6 +152,8 @@ jobs:
           echo "system locale: $(adb shell getprop persist.sys.locale) / $(adb shell getprop ro.product.locale)" > "$OUT_DIR/locale.txt" 2>&1 || true
           # No notification permission prompt.
           adb shell pm grant "$APP_ID" android.permission.POST_NOTIFICATIONS || true
+          # A slow runner makes system apps (Pixel Launcher) raise "isn't responding" boxes over the app. Hide them.
+          adb shell settings put global hide_error_dialogs 1
           # Clean status bar: 9:41, full battery and signal, no notification icons.
           adb shell settings put global sysui_demo_allowed 1
           adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null
