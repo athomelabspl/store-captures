@@ -132,19 +132,22 @@ jobs:
           #!/usr/bin/env bash
           set -uo pipefail
           adb wait-for-device
+          # A slow runner makes system apps (Pixel Launcher) raise "isn't responding" boxes over the app. Hide them
+          # first: the setting does not close a box that is already up, the framework restart below does.
+          adb shell settings put global hide_error_dialogs 1
           # System language: the image is rootable, so set the locale property and restart the framework (an emulator
-          # boot option and the per-app locale command both did not change the app's language).
-          if [ "$LOCALE" != "en" ]; then
-            adb root >/dev/null 2>&1 || true
-            sleep 3; adb wait-for-device
-            adb shell setprop persist.sys.locale "$LOCALE_TAG"
-            adb shell stop; sleep 2; adb shell start
-            for i in $(seq 1 60); do
-              [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
-              sleep 3
-            done
-            sleep 15
-          fi
+          # boot option and the per-app locale command both did not change the app's language). English restarts too,
+          # to clear anything the first boot left on screen.
+          adb root >/dev/null 2>&1 || true
+          sleep 3; adb wait-for-device
+          adb shell setprop persist.sys.locale "$LOCALE_TAG"
+          adb shell stop; sleep 2; adb shell start
+          sleep 5
+          for i in $(seq 1 60); do
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
+            sleep 3
+          done
+          sleep 15
           adb install -r "$APK_PATH" >/dev/null
           # Appearance: the app pins its theme to the system setting.
           if [ "$APPEARANCE" = "dark" ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
@@ -152,8 +155,6 @@ jobs:
           echo "system locale: $(adb shell getprop persist.sys.locale) / $(adb shell getprop ro.product.locale)" > "$OUT_DIR/locale.txt" 2>&1 || true
           # No notification permission prompt.
           adb shell pm grant "$APP_ID" android.permission.POST_NOTIFICATIONS || true
-          # A slow runner makes system apps (Pixel Launcher) raise "isn't responding" boxes over the app. Hide them.
-          adb shell settings put global hide_error_dialogs 1
           # Clean status bar: 9:41, full battery and signal, no notification icons.
           adb shell settings put global sysui_demo_allowed 1
           adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null
