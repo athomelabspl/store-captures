@@ -7,16 +7,18 @@ on:
       ios_build: {description: 'iOS simulator build id (empty: skip)', required: false, default: '', type: string}
       android_build: {description: 'Android build id (empty: skip)', required: false, default: '', type: string}
       locales: {description: 'JSON list of languages', required: false, default: '["en"]', type: string}
+      macs: {description: 'JSON list of Mac runners', required: false, default: '["macos-15"]', type: string}
 permissions: {}
 jobs:
   ios:
     if: inputs.ios_build != ''
-    runs-on: macos-15
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         locale: ${{ fromJSON(inputs.locales) }}
+        runner: ${{ fromJSON(inputs.macs) }}
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_STUB_APP_JSON: ${{ secrets.EAS_STUB_APP_JSON }}
@@ -117,7 +119,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: check-ios-${{ matrix.locale }}
+          name: check-ios-${{ matrix.runner }}-${{ matrix.locale }}
           path: debug.tgz.enc
   android:
     if: inputs.android_build != ''
