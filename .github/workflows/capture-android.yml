@@ -51,6 +51,16 @@ jobs:
       ART_KEY: ${{ secrets.ART_KEY }}
       OUT_DIR: ${{ github.workspace }}/maestro-out
     steps:
+      # Some screens change the day at midnight and others at 4:00, and the support screen changes its order at 21:00
+      # (UTC, the device's clock). A run takes up to 45 minutes.
+      - name: Check the hour
+        run: |
+          now=$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))
+          if [ "$now" -lt 240 ] || [ "$now" -gt 1215 ]; then
+            echo "::error::Start between 04:00 and 20:15 UTC. It is $(date -u +%H:%M) UTC."
+            exit 1
+          fi
+
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -147,7 +157,7 @@ jobs:
           adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null
           adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 >/dev/null
           adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false >/dev/null
-          adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4 >/dev/null
+          adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4 -e fully true >/dev/null
           adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false >/dev/null
           mkdir -p "$OUT_DIR"
           maestro --device emulator-5554 test \
@@ -168,8 +178,8 @@ jobs:
           api-level: ${{ inputs.api_level }}
           target: google_apis
           arch: x86_64
-          # Nexus 5X is 1080 x 1920, the Google Play screenshot canvas.
-          profile: Nexus 5X
+          # 1080 x 2400 (20:9), like current phones. The 1080 x 1920 store image is made by the frame, not here.
+          profile: pixel_7
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash ./run-on-emulator.sh
@@ -182,7 +192,7 @@ jobs:
           if [ "$APPEARANCE" = "dark" ]; then dest="$dest/dark"; fi
           mkdir -p "$dest"
           : > missing-captures.txt
-          # Google Play gets 8 slots: no mood check-in, no constellation found.
+          # Google Play gets 8 of the 10: not "your peace" and not the closing one, so only those two may be missing.
           for slug in quiz-result mood-checkin today support-hub journal sky-sphere mood-chart your-peace constellation-found day-complete; do
             f=$(find "$OUT_DIR" . -maxdepth 8 -name "$slug.png" -not -path './node_modules/*' -not -path './screenshots-raw/*' 2>/dev/null | head -1)
             case "$slug" in
@@ -194,7 +204,7 @@ jobs:
               cp "$f" "$dest/$name.png"
             else
               case "$slug" in
-                mood-checkin|constellation-found) ;;
+                your-peace|day-complete) ;;
                 *) echo "$slug" >> missing-captures.txt ;;
               esac
             fi
