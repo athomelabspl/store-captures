@@ -42,7 +42,7 @@ permissions: {}
 jobs:
   capture:
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 50
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       BUILD_ID: ${{ inputs.build_id }}
@@ -159,12 +159,20 @@ jobs:
       - name: Run the flow
         run: |
           mkdir -p "$OUT_DIR"
-          maestro --device "$UDID" test \
-            -e APP_ID="$APP_ID" -e SHOT_EMAIL="$SHOT_EMAIL" -e SHOT_PASSWORD="$SHOT_PASSWORD" \
-            --format junit --output "$OUT_DIR/report.xml" \
-            --test-output-dir "$OUT_DIR" \
-            "src/$FLOW" > "$OUT_DIR/maestro-console.txt" 2>&1 \
-            || { echo "The flow failed. Details are in the encrypted debug artifact."; exit 1; }
+          # On a slow Mac the test driver sometimes does not start in time. Nothing has run then, so the demo
+          # account is untouched and the same booted simulator can try once more.
+          for attempt in 1 2; do
+            maestro --device "$UDID" test \
+              -e APP_ID="$APP_ID" -e SHOT_EMAIL="$SHOT_EMAIL" -e SHOT_PASSWORD="$SHOT_PASSWORD" \
+              --format junit --output "$OUT_DIR/report.xml" \
+              --test-output-dir "$OUT_DIR" \
+              "src/$FLOW" > "$OUT_DIR/maestro-console.txt" 2>&1 \
+              && exit 0
+            [ "$attempt" = 1 ] && grep -q IOSDriverTimeoutException "$OUT_DIR/maestro-console.txt" || break
+            echo "The test driver did not start in time. Trying once more."
+          done
+          echo "The flow failed. Details are in the encrypted debug artifact."
+          exit 1
 
       - name: Collect raw captures
         if: always() && contains(inputs.flow, '.maestro/store')
