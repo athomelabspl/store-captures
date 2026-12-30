@@ -150,6 +150,10 @@ jobs:
           done
           sleep 15
           adb install -r "$APK_PATH" >/dev/null
+          # The Korean keyboard turns the typed login into Hangul. Without a keyboard the letters arrive as typed.
+          if [ "$LOCALE_TAG" = "ko-KR" ]; then
+            for ime in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$ime" || true; done
+          fi
           # Appearance: the app pins its theme to the system setting.
           if [ "$APPEARANCE" = "dark" ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
           # Language: set at emulator boot (see the workflow). Log what the device ended up with.
