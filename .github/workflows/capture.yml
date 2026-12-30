@@ -59,12 +59,13 @@ jobs:
       OUT_DIR: ${{ github.workspace }}/maestro-out
     steps:
       # Some screens change the day at midnight and others at 4:00, and the support screen changes its order at 21:00
-      # (UTC, the device's clock). A run takes up to 45 minutes.
+      # (UTC, the device's clock). A run takes up to 45 minutes and must end before midnight. The late support order and
+      # evening tip are accepted: each store listing shows one language.
       - name: Check the hour
         run: |
           now=$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))
-          if [ "$now" -lt 240 ] || [ "$now" -gt 1215 ]; then
-            echo "::error::Start between 04:00 and 20:15 UTC. It is $(date -u +%H:%M) UTC."
+          if [ "$now" -lt 240 ] || [ "$now" -gt 1375 ]; then
+            echo "::error::Start between 04:00 and 22:55 UTC. It is $(date -u +%H:%M) UTC."
             exit 1
           fi
 
