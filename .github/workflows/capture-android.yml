@@ -153,6 +153,8 @@ jobs:
           # The Korean keyboard turns the typed login into Hangul. Without a keyboard the letters arrive as typed.
           if [ "$LOCALE_TAG" = "ko-KR" ]; then
             for ime in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$ime" || true; done
+            # Deselecting it was not enough (the letters still arrived as Hangul), so switch the keyboard app off.
+            adb shell pm disable-user --user 0 com.google.android.inputmethod.latin || true
           fi
           # Appearance: the app pins its theme to the system setting.
           if [ "$APPEARANCE" = "dark" ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
